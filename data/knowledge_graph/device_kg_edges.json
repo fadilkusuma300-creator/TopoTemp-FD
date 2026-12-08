@@ -1,0 +1,569 @@
+[
+  {
+    "source": "PH_A",
+    "relation": "part-of",
+    "target": "GENERATOR",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 11"
+  },
+  {
+    "source": "PH_B",
+    "relation": "part-of",
+    "target": "GENERATOR",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 11"
+  },
+  {
+    "source": "PH_C",
+    "relation": "part-of",
+    "target": "GENERATOR",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 11"
+  },
+  {
+    "source": "W_A1",
+    "relation": "belongs-to-phase",
+    "target": "PH_A",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 8 and 11"
+  },
+  {
+    "source": "W_A2",
+    "relation": "belongs-to-phase",
+    "target": "PH_A",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 8 and 11"
+  },
+  {
+    "source": "W_B1",
+    "relation": "belongs-to-phase",
+    "target": "PH_B",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 8 and 11"
+  },
+  {
+    "source": "W_B2",
+    "relation": "belongs-to-phase",
+    "target": "PH_B",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 8 and 11"
+  },
+  {
+    "source": "W_C1",
+    "relation": "belongs-to-phase",
+    "target": "PH_C",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 8 and 11"
+  },
+  {
+    "source": "W_C2",
+    "relation": "belongs-to-phase",
+    "target": "PH_C",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 8 and 11"
+  },
+  {
+    "source": "D06",
+    "relation": "connected-to",
+    "target": "D07",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A1)"
+  },
+  {
+    "source": "D07",
+    "relation": "connected-to",
+    "target": "D11",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A1)"
+  },
+  {
+    "source": "D11",
+    "relation": "connected-to",
+    "target": "D12",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A1)"
+  },
+  {
+    "source": "D12",
+    "relation": "connected-to",
+    "target": "D18",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A1)"
+  },
+  {
+    "source": "D18",
+    "relation": "connected-to",
+    "target": "D19",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A1)"
+  },
+  {
+    "source": "D19",
+    "relation": "connected-to",
+    "target": "D23",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A1)"
+  },
+  {
+    "source": "D23",
+    "relation": "connected-to",
+    "target": "D24",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A1)"
+  },
+  {
+    "source": "D01",
+    "relation": "connected-to",
+    "target": "D04",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A2)"
+  },
+  {
+    "source": "D04",
+    "relation": "connected-to",
+    "target": "D09",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A2)"
+  },
+  {
+    "source": "D09",
+    "relation": "connected-to",
+    "target": "D10",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A2)"
+  },
+  {
+    "source": "D10",
+    "relation": "connected-to",
+    "target": "D13",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A2)"
+  },
+  {
+    "source": "D13",
+    "relation": "connected-to",
+    "target": "D16",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A2)"
+  },
+  {
+    "source": "D16",
+    "relation": "connected-to",
+    "target": "D21",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A2)"
+  },
+  {
+    "source": "D21",
+    "relation": "connected-to",
+    "target": "D22",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_A2)"
+  },
+  {
+    "source": "D02",
+    "relation": "connected-to",
+    "target": "D03",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_B2)"
+  },
+  {
+    "source": "D03",
+    "relation": "connected-to",
+    "target": "D14",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_B2)"
+  },
+  {
+    "source": "D14",
+    "relation": "connected-to",
+    "target": "D15",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_B2)"
+  },
+  {
+    "source": "D05",
+    "relation": "connected-to",
+    "target": "D08",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_C1)"
+  },
+  {
+    "source": "D08",
+    "relation": "connected-to",
+    "target": "D17",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_C1)"
+  },
+  {
+    "source": "D17",
+    "relation": "connected-to",
+    "target": "D20",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8 (W_C1)"
+  },
+  {
+    "source": "D01",
+    "relation": "insertion-point-of",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D02",
+    "relation": "insertion-point-of",
+    "target": "W_B2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D03",
+    "relation": "insertion-point-of",
+    "target": "W_B2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D04",
+    "relation": "insertion-point-of",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D05",
+    "relation": "insertion-point-of",
+    "target": "W_C1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D06",
+    "relation": "insertion-point-of",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D07",
+    "relation": "insertion-point-of",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D08",
+    "relation": "insertion-point-of",
+    "target": "W_C1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D09",
+    "relation": "insertion-point-of",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D10",
+    "relation": "insertion-point-of",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D11",
+    "relation": "insertion-point-of",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D12",
+    "relation": "insertion-point-of",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D13",
+    "relation": "insertion-point-of",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D14",
+    "relation": "insertion-point-of",
+    "target": "W_B2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D15",
+    "relation": "insertion-point-of",
+    "target": "W_B2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D16",
+    "relation": "insertion-point-of",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D17",
+    "relation": "insertion-point-of",
+    "target": "W_C1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D18",
+    "relation": "insertion-point-of",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D19",
+    "relation": "insertion-point-of",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D20",
+    "relation": "insertion-point-of",
+    "target": "W_C1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D21",
+    "relation": "insertion-point-of",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D22",
+    "relation": "insertion-point-of",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D23",
+    "relation": "insertion-point-of",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "D24",
+    "relation": "insertion-point-of",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 8"
+  },
+  {
+    "source": "AB",
+    "relation": "associated-with-fault",
+    "target": "M_PHASE_PHASE",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 3; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "AC",
+    "relation": "associated-with-fault",
+    "target": "M_PHASE_PHASE",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 3; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "INTERBRANCH_A",
+    "relation": "associated-with-fault",
+    "target": "M_INTERBRANCH",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 3; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "INTERTURN_A",
+    "relation": "associated-with-fault",
+    "target": "M_INTERTURN",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 3; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "INTERTURN_B",
+    "relation": "associated-with-fault",
+    "target": "M_INTERTURN",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 3; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "INTERTURN_C",
+    "relation": "associated-with-fault",
+    "target": "M_INTERTURN",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Fig. 3; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_PHASE_PHASE",
+    "relation": "associated-with-fault",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_PHASE_PHASE",
+    "relation": "associated-with-fault",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_PHASE_PHASE",
+    "relation": "associated-with-fault",
+    "target": "W_B1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_PHASE_PHASE",
+    "relation": "associated-with-fault",
+    "target": "W_B2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_PHASE_PHASE",
+    "relation": "associated-with-fault",
+    "target": "W_C1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_PHASE_PHASE",
+    "relation": "associated-with-fault",
+    "target": "W_C2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_INTERBRANCH",
+    "relation": "associated-with-fault",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_INTERBRANCH",
+    "relation": "associated-with-fault",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_INTERTURN",
+    "relation": "associated-with-fault",
+    "target": "W_A1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_INTERTURN",
+    "relation": "associated-with-fault",
+    "target": "W_A2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_INTERTURN",
+    "relation": "associated-with-fault",
+    "target": "W_B1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_INTERTURN",
+    "relation": "associated-with-fault",
+    "target": "W_B2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_INTERTURN",
+    "relation": "associated-with-fault",
+    "target": "W_C1",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "M_INTERTURN",
+    "relation": "associated-with-fault",
+    "target": "W_C2",
+    "in_e_fact": true,
+    "source_evidence": "Tominaga et al. (2024), Figs. 3 and 8; Rocha et al. (2023a,b)"
+  },
+  {
+    "source": "PH_A",
+    "relation": "observed-by",
+    "target": "Ia",
+    "in_e_fact": false,
+    "source_evidence": "Tominaga et al. (2024), Figs. 5-6 and Table 5 (Ia_gen)"
+  },
+  {
+    "source": "PH_B",
+    "relation": "observed-by",
+    "target": "Ib",
+    "in_e_fact": false,
+    "source_evidence": "Tominaga et al. (2024), Figs. 5-6 and Table 5 (Ib_gen)"
+  },
+  {
+    "source": "PH_C",
+    "relation": "observed-by",
+    "target": "Ic",
+    "in_e_fact": false,
+    "source_evidence": "Tominaga et al. (2024), Figs. 5-6 and Table 5 (Ic_gen)"
+  },
+  {
+    "source": "PH_A",
+    "relation": "observed-by",
+    "target": "Va",
+    "in_e_fact": false,
+    "source_evidence": "Tominaga et al. (2024), Figs. 5-6 and Table 5 (Va_conv_gen)"
+  },
+  {
+    "source": "PH_B",
+    "relation": "observed-by",
+    "target": "Vb",
+    "in_e_fact": false,
+    "source_evidence": "Tominaga et al. (2024), Figs. 5-6 and Table 5 (Vb_conv_gen)"
+  },
+  {
+    "source": "PH_C",
+    "relation": "observed-by",
+    "target": "Vc",
+    "in_e_fact": false,
+    "source_evidence": "Tominaga et al. (2024), Figs. 5-6 and Table 5 (Vc_conv_genr)"
+  },
+  {
+    "source": "GENERATOR",
+    "relation": "observed-by",
+    "target": "If",
+    "in_e_fact": false,
+    "source_evidence": "Tominaga et al. (2024), Figs. 5-6 and Table 5 (If_gen)"
+  },
+  {
+    "source": "GENERATOR",
+    "relation": "observed-by",
+    "target": "Inp",
+    "in_e_fact": false,
+    "source_evidence": "Tominaga et al. (2024), Figs. 5-6 and Table 5 (I_np)"
+  }
+]

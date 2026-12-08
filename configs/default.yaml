@@ -1,0 +1,48 @@
+# Default configuration for TopoTemp-FD on Bench C (Generators-Dataset)
+
+data:
+  dataset_dir: "data/raw/GEN_2KVA_4_SALIENT_POLES_VARIABLE_SPEED"
+  sampling_rate_hz: 4000.0
+  window_size: 512
+  window_stride: 256
+  inner_val_ratio: 0.20
+  standardize_angle_components: false
+
+graph:
+  hidden_dim: 64
+  rewiring_seed: 2026
+  rewiring_swaps_per_edge: 10
+  rewiring_max_proposals_per_edge: 100
+
+model:
+  tcn_channels: 64
+  tcn_kernel_size: 5
+  tcn_dilations: [1, 2, 4]
+  tcn_dropout: 0.20
+  pair_mlp_dims: [192, 128, 64]
+  pair_mlp_dropout: 0.10
+  score_mlp_dims: [640, 256, 128, 1]
+  score_mlp_dropout: 0.20
+  lambda_loc: 0.20
+
+training:
+  optimizer: "adamw"
+  learning_rate: 3.0e-4
+  weight_decay: 1.0e-4
+  batch_size: 32
+  max_epochs: 100
+  early_stopping_patience: 15
+  selection_metric: "macro_f1"
+  seed: 2026
+  device: "auto"
+
+llm_extraction:
+  model_id: "Qwen/Qwen3.8-27B"
+  revision: "1d4bf0f"
+  load_in_4bit: true
+  bnb_4bit_quant_type: "nf4"
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: "bfloat16"
+  enable_thinking: false
+  do_sample: false
+  max_new_tokens: 2048

@@ -1,0 +1,31 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Raw datasets and experiment outputs
+data/raw/
+outputs/
+checkpoints/
+logs/
+*.pt
+*.pth
+*.ckpt
+*.csv
+!data/knowledge_graph/*.csv
