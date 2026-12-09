@@ -76,7 +76,7 @@ def run_llm_extraction(
 ) -> List[Dict[str, str]]:
     """Run offline quantized Qwen3.8-27B extraction over supplied documentation passages."""
     import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+    from transformers import AutoModelForMultimodalLM, AutoProcessor, BitsAndBytesConfig
 
     bnb_config = BitsAndBytesConfig(
         load_in_4bit=bool(llm_cfg["load_in_4bit"]),
@@ -88,13 +88,14 @@ def run_llm_extraction(
     model_id = str(llm_cfg["model_id"])
     revision = str(llm_cfg["revision"])
 
-    tokenizer = AutoTokenizer.from_pretrained(model_id, revision=revision)
-    model = AutoModelForCausalLM.from_pretrained(
+    processor = AutoProcessor.from_pretrained(model_id, revision=revision)
+    model = AutoModelForMultimodalLM.from_pretrained(
         model_id,
         revision=revision,
         quantization_config=bnb_config,
         device_map="auto",
     )
+    model.eval()
 
     proposals: List[Dict[str, str]] = []
     for passage in passages:
@@ -107,13 +108,14 @@ def run_llm_extraction(
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_msg},
         ]
-        prompt = tokenizer.apply_chat_template(
+        inputs = processor.apply_chat_template(
             messages,
-            tokenize=False,
+            tokenize=True,
             add_generation_prompt=True,
+            return_dict=True,
+            return_tensors="pt",
             enable_thinking=bool(llm_cfg["enable_thinking"]),
-        )
-        inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+        ).to(model.device)
         with torch.no_grad():
             outputs = model.generate(
                 **inputs,
@@ -121,7 +123,7 @@ def run_llm_extraction(
                 max_new_tokens=int(llm_cfg["max_new_tokens"]),
             )
         gen_tokens = outputs[0][inputs["input_ids"].shape[1] :]
-        decoded = tokenizer.decode(gen_tokens, skip_special_tokens=True).strip()
+        decoded = processor.decode(gen_tokens, skip_special_tokens=True).strip()
 
         start = decoded.find("[")
         end = decoded.rfind("]")

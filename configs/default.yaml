@@ -34,6 +34,7 @@ training:
   early_stopping_patience: 15
   selection_metric: "macro_f1"
   seed: 2026
+  split_seed: 2026
   device: "auto"
 
 llm_extraction:

@@ -4,7 +4,8 @@ Implements:
   - Six-class metrics: Accuracy, Macro-F1, Balanced Accuracy, MCC, per-class F1,
     and confusion matrix (Sokolova & Lapalme, 2009; Gorodkin, 2004).
   - Location metrics: True-class Oracle exact match, End-to-End exact match,
-    single-endpoint hit rate, and winding-pair match rate.
+    at-least-one-endpoint overlap rate, and winding-pair match rate. The overlap
+    rate includes exact-pair matches and is not an exactly-one-endpoint accuracy.
   - Fold-specific training-frequency majority references (class-only and class-ZF).
   - Paired McNemar significance test for comparing two models on identical OOF records.
 """
@@ -69,10 +70,12 @@ def compute_location_metrics(
     pred_e2e_pairs: Sequence[Tuple[str, str]],
     pred_oracle_pairs: Sequence[Tuple[str, str]],
 ) -> Dict[str, object]:
-    """Compute Oracle, End-to-End, single-endpoint, and winding-level location metrics.
+    """Compute Oracle, End-to-End, partial-overlap, and winding-level location metrics.
 
     End-to-end exact match requires BOTH correct fault-class prediction AND exact
-    unordered endpoint-pair equality.
+    unordered endpoint-pair equality. ``e2e_partial_endpoint_rate`` counts records
+    with at least one predicted endpoint in common with the true pair; exact-pair
+    matches are included in this rate.
     """
     n = len(true_pos_pairs)
     oracle_hits = 0

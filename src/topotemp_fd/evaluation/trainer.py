@@ -426,11 +426,12 @@ def run_loco_evaluation(
 
     for fold in outer_folds:
         fold_seed = run_seed + fold.fold_idx * 100
+        split_seed = int(cfg["training"].get("split_seed", cfg["training"]["seed"])) + fold.fold_idx * 100
         inner_split = split_inner_pos_stratified_groups(
             records=records,
             dev_indices=fold.dev_indices,
             val_ratio=val_ratio,
-            seed=fold_seed,
+            seed=split_seed,
         )
         inner_train_recs = [records[i] for i in inner_split.inner_train_indices]
         inner_val_recs = [records[i] for i in inner_split.inner_val_indices]
