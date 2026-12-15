@@ -1,17 +1,13 @@
-"""Evaluation metrics, statistical significance tests, and leak-free LOCO training."""
+"""Evaluation metrics and leak-free leave-one-condition-out training."""
 
 from topotemp_fd.evaluation.metrics import (
     compute_classification_metrics,
     compute_location_metrics,
-    compute_majority_references,
-    mcnemar_paired_test,
 )
 
 __all__ = [
     "compute_classification_metrics",
     "compute_location_metrics",
-    "compute_majority_references",
-    "mcnemar_paired_test",
     "run_loco_evaluation",
 ]
 

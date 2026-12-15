@@ -23,7 +23,6 @@ model:
   pair_mlp_dropout: 0.10
   score_mlp_dims: [640, 256, 128, 1]
   score_mlp_dropout: 0.20
-  lambda_loc: 0.20
 
 training:
   optimizer: "adamw"
@@ -32,8 +31,8 @@ training:
   batch_size: 32
   max_epochs: 100
   early_stopping_patience: 15
-  selection_metric: "macro_f1"
   seed: 2026
+  repeated_seeds: [2026, 2027, 2028, 2029, 2030]
   split_seed: 2026
   device: "auto"
 

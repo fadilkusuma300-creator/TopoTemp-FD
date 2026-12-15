@@ -8,7 +8,8 @@ Architecture overview:
   - Class-conditioned pair scoring head:
       s_i(c, p) = MLP_score([z_i, e_c, e_p, z_i * U(e_p)])  (640 -> 256 -> 128 -> 1, GELU, drop 0.20)
   - Joint training objective:
-      L = L_type + lambda_loc * L_loc  (lambda_loc = 0.20)
+      L = L_type_balanced + L_loc_balanced, using the same training-derived
+        inverse-frequency class weights in both branches.
 """
 
 from __future__ import annotations
@@ -140,11 +141,9 @@ class TopoTempFDModel(nn.Module):
         pair_dropout: float = 0.10,
         score_hidden_dims: Tuple[int, int] = (256, 128),
         score_dropout: float = 0.20,
-        lambda_loc: float = 0.20,
     ) -> None:
         super().__init__()
         self.structure_mode = structure_mode
-        self.lambda_loc = lambda_loc
 
         self.temporal_encoder = TemporalEvidenceEncoder(
             in_channels=in_channels,
@@ -197,14 +196,25 @@ class TopoTempFDModel(nn.Module):
         candidate_sets: Dict[str, List[Tuple[str, str]]],
         class_weights: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Compute joint objective L = L_type + lambda_loc * L_loc.
+        """Compute the class-balanced joint negative log-likelihood.
 
-        During training, L_loc is conditioned on each record's ground-truth fault class y_i
-        within the training-supported, physically verified candidate set for y_i.
+        The same training-derived inverse-frequency class weights are applied to
+        classification and true-class-conditional endpoint localization. Every
+        record must have a training-supported candidate pair in its true class.
         """
         device = windows.device
         z, cls_logits = self.encode_temporal(windows, sample_mask, window_mask)
-        l_type = F.cross_entropy(cls_logits, class_targets, weight=class_weights)
+
+        if class_weights is None:
+            sample_weights = torch.ones(
+                class_targets.shape[0], dtype=cls_logits.dtype, device=device
+            )
+        else:
+            sample_weights = class_weights[class_targets].to(dtype=cls_logits.dtype)
+        weight_sum = sample_weights.sum().clamp_min(torch.finfo(cls_logits.dtype).eps)
+
+        type_losses = F.cross_entropy(cls_logits, class_targets, reduction="none")
+        l_type = torch.sum(type_losses * sample_weights) / weight_sum
 
         endpoint_repr, class_repr = self.structure_encoder()
 
@@ -218,25 +228,36 @@ class TopoTempFDModel(nn.Module):
             encoded_cands[cls_idx] = (cands, self.pair_scorer.encode_pairs(endpoint_repr, pair_idx_tensor))
 
         loc_losses: List[torch.Tensor] = []
+        loc_weights: List[torch.Tensor] = []
         for i in range(z.shape[0]):
             y_i = int(class_targets[i].item())
             if y_i not in encoded_cands:
-                continue
+                raise ValueError(
+                    f"No training-supported candidate pairs for true class '{FAULT_CLASSES[y_i]}'."
+                )
             cands, cand_repr = encoded_cands[y_i]
             true_pair = pos_pairs[i]
             if true_pair not in cands:
-                continue
+                raise ValueError(
+                    f"True endpoint pair {true_pair} is absent from the training-supported "
+                    f"candidate set for class '{FAULT_CLASSES[y_i]}'."
+                )
             target_cand_idx = cands.index(true_pair)
             scores = self.pair_scorer.score_candidates(z[i], class_repr[y_i], cand_repr)
             target_tensor = torch.tensor(target_cand_idx, dtype=torch.long, device=device)
-            loc_losses.append(F.cross_entropy(scores.unsqueeze(0), target_tensor.unsqueeze(0)))
+            loc_loss = F.cross_entropy(
+                scores.unsqueeze(0), target_tensor.unsqueeze(0), reduction="none"
+            ).squeeze(0)
+            loc_losses.append(loc_loss)
+            loc_weights.append(sample_weights[i])
 
-        if loc_losses:
-            l_loc = torch.stack(loc_losses).mean()
-        else:
-            l_loc = torch.zeros((), device=device, dtype=l_type.dtype)
+        loc_loss_tensor = torch.stack(loc_losses)
+        loc_weight_tensor = torch.stack(loc_weights)
+        l_loc = torch.sum(loc_loss_tensor * loc_weight_tensor) / loc_weight_tensor.sum().clamp_min(
+            torch.finfo(cls_logits.dtype).eps
+        )
 
-        total_loss = l_type + self.lambda_loc * l_loc
+        total_loss = l_type + l_loc
         return total_loss, l_type, l_loc, cls_logits
 
     @torch.no_grad()

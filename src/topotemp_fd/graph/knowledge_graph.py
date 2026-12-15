@@ -10,8 +10,8 @@ Graph inventory:
   - E_fact contains the first 5 relation families (73 facts).
   - E_mp = E_fact U E_fact^{-1} contains 146 directed computational edges across
     10 relation types (5 forward + 5 inverse).
-  - observed-by (8 facts) is stored as measurement provenance metadata and
-    excluded from message passing.
+  - The relation-aware scorer reads 70 direct incoming messages at the 24 endpoint
+    and six fault-class nodes; observed-by metadata is excluded from E_mp.
 """
 
 from __future__ import annotations
@@ -407,13 +407,23 @@ def summarize_graph_schema(kg: DeviceKnowledgeGraph) -> Dict[str, object]:
     for e in kg.edges:
         rel_counts[e.relation] = rel_counts.get(e.relation, 0) + 1
 
-    src, _, _ = kg.build_mp_edges()
+    src, dst, _ = kg.build_mp_edges()
+    scoring_node_ids = {
+        kg.node_to_idx[node_id] for node_id in INSERTION_POINT_IDS + FAULT_CLASSES
+    }
+    scoring_message_count = int(sum(int(target) in scoring_node_ids for target in dst))
+    if scoring_message_count != 70:
+        raise ValueError(
+            f"Expected 70 direct incoming messages at scoring nodes, found {scoring_message_count}."
+        )
     return {
         "total_nodes": kg.num_nodes,
         "node_counts": node_counts,
         "total_facts": len(kg.edges),
         "e_fact_count": len(kg.fact_edges),
         "e_mp_count": int(len(src)),
+        "scoring_node_count": len(scoring_node_ids),
+        "scoring_incoming_message_count": scoring_message_count,
         "metadata_count": len(kg.metadata_edges),
         "relation_counts": rel_counts,
         "fact_relations": list(FACT_RELATION_TYPES),

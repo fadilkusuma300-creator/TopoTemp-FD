@@ -1,14 +1,10 @@
 """Leak-free nine-fold leave-one-condition-out training and out-of-fold evaluation.
 
 Protocol enforced on every outer fold:
-  1. Split outer development set into 80:20 POS-stratified configuration-group
-     inner-train and inner-validation partitions.
-  2. Fit standardizers, class/sample weights, and candidate sets strictly on
-     inner-train; perform windowing strictly after splitting.
-  3. Select optimal epoch (or hyperparameters) strictly by inner-validation Macro-F1.
-  4. Recompute standardizers, weights, and candidate sets strictly on the full
-     outer development set, refit the selected configuration, and evaluate on the
-     held-out operating condition.
+  1. Split outer development records by configuration group, stratified by POS.
+  2. Fit standardizers, class weights, and candidate sets using inner-train only.
+  3. Select epochs or hyperparameters using the task-specific validation criterion.
+  4. Refit on the full outer development set and evaluate the held-out condition.
 """
 
 from __future__ import annotations
@@ -110,10 +106,86 @@ def _compute_class_weights_tensor(
     num_classes: int,
     device: torch.device,
 ) -> torch.Tensor:
-    counts = np.bincount(np.asarray(labels, dtype=np.int64), minlength=num_classes).astype(np.float64)
-    total = float(len(labels))
+    labels_array = np.asarray(labels, dtype=np.int64)
+    if labels_array.size == 0:
+        raise ValueError("Class weights require at least one training label.")
+    counts = np.bincount(labels_array, minlength=num_classes).astype(np.float64)
+    total = float(len(labels_array))
     weights = np.where(counts > 0, total / (num_classes * np.maximum(counts, 1.0)), 0.0)
     return torch.tensor(weights, dtype=torch.float32, device=device)
+
+
+def _class_weight_metadata(
+    labels: Sequence[int],
+    class_names: Sequence[str],
+) -> Dict[str, object]:
+    labels_array = np.asarray(labels, dtype=np.int64)
+    counts = np.bincount(labels_array, minlength=len(class_names)).astype(np.int64)
+    total = float(len(labels_array))
+    weights = np.where(
+        counts > 0,
+        total / (len(class_names) * np.maximum(counts, 1)),
+        0.0,
+    )
+    return {
+        "counts": {name: int(counts[i]) for i, name in enumerate(class_names)},
+        "weights": {name: float(weights[i]) for i, name in enumerate(class_names)},
+    }
+
+
+def _weighted_probability_nll(
+    probabilities: np.ndarray,
+    targets: np.ndarray,
+    train_labels: np.ndarray,
+    num_classes: int,
+) -> float:
+    """Evaluate inverse-frequency-weighted multiclass NLL using training supports."""
+    targets = np.asarray(targets, dtype=np.int64)
+    train_labels = np.asarray(train_labels, dtype=np.int64)
+    probs = np.asarray(probabilities, dtype=np.float64)
+    if probs.ndim != 2 or probs.shape != (len(targets), num_classes):
+        raise ValueError("Probability matrix shape does not match validation labels and classes.")
+    counts = np.bincount(train_labels, minlength=num_classes).astype(np.float64)
+    if np.any(counts == 0):
+        raise ValueError("Every validation class must be represented in the training partition.")
+    if np.any(targets < 0) or np.any(targets >= num_classes):
+        raise ValueError("Validation labels fall outside the training-supported class set.")
+    class_weights = len(train_labels) / (num_classes * counts)
+    sample_weights = class_weights[targets]
+    chosen = np.clip(probs[np.arange(len(targets)), targets], 1e-12, 1.0)
+    return float(-np.sum(sample_weights * np.log(chosen)) / np.sum(sample_weights))
+
+
+def _evaluate_joint_validation_nll(
+    model: TopoTempFDModel,
+    val_loader: DataLoader,
+    candidate_sets: Dict[str, List[Tuple[str, str]]],
+    class_weights: torch.Tensor,
+    device: torch.device,
+) -> float:
+    """Compute validation joint NLL with weights fixed from inner-train."""
+    model.eval()
+    weighted_loss_sum = 0.0
+    weight_sum = 0.0
+    with torch.no_grad():
+        for batch in val_loader:
+            targets = batch["class_targets"].to(device)
+            total_loss, _, _, _ = model.compute_joint_loss(
+                windows=batch["windows"].to(device),
+                sample_mask=batch["sample_mask"].to(device),
+                window_mask=batch["window_mask"].to(device),
+                class_targets=targets,
+                pos_pairs=batch["pos_pairs"],
+                candidate_sets=candidate_sets,
+                class_weights=class_weights,
+            )
+            batch_weights = class_weights[targets]
+            batch_weight_sum = float(batch_weights.sum().item())
+            weighted_loss_sum += float(total_loss.item()) * batch_weight_sum
+            weight_sum += batch_weight_sum
+    if weight_sum <= 0.0:
+        raise ValueError("Validation joint NLL has no positive class-weight support.")
+    return weighted_loss_sum / weight_sum
 
 
 def _train_joint_model_fold(
@@ -127,7 +199,7 @@ def _train_joint_model_fold(
     seed: int,
     fixed_epochs: Optional[int] = None,
 ) -> Tuple[TopoTempFDModel, int]:
-    """Train TopoTempFDModel with AdamW and optional inner-validation early stopping."""
+    """Train the joint model and select its epoch by class-balanced validation NLL."""
     set_global_seed(seed)
     model_cfg = cfg["model"]
     train_cfg = cfg["training"]
@@ -148,7 +220,6 @@ def _train_joint_model_fold(
         pair_dropout=float(model_cfg["pair_mlp_dropout"]),
         score_hidden_dims=(int(score_dims[1]), int(score_dims[2])),
         score_dropout=float(model_cfg["score_mlp_dropout"]),
-        lambda_loc=float(model_cfg["lambda_loc"]),
     ).to(device)
 
     optimizer = torch.optim.AdamW(
@@ -165,6 +236,8 @@ def _train_joint_model_fold(
         num_classes=len(FAULT_CLASSES),
         device=device,
     )
+    if torch.any(class_weights <= 0):
+        raise ValueError("All six fault classes must be represented in the joint training partition.")
 
     train_loader = DataLoader(
         _WindowedRecordDataset(train_items),
@@ -183,7 +256,7 @@ def _train_joint_model_fold(
         else None
     )
 
-    best_score = -1.0
+    best_score = float("inf")
     best_epoch = max_epochs
     best_state = copy.deepcopy(model.state_dict())
     epochs_without_improvement = 0
@@ -206,29 +279,15 @@ def _train_joint_model_fold(
             optimizer.step()
 
         if val_loader is not None:
-            model.eval()
-            val_true: List[int] = []
-            val_pred: List[int] = []
-            with torch.no_grad():
-                for batch in val_loader:
-                    _, logits = model.encode_temporal(
-                        batch["windows"].to(device),
-                        batch["sample_mask"].to(device),
-                        batch["window_mask"].to(device),
-                    )
-                    val_true.extend(batch["class_targets"].tolist())
-                    val_pred.extend(torch.argmax(logits, dim=-1).cpu().tolist())
-            val_macro_f1 = float(
-                f1_score(
-                    val_true,
-                    val_pred,
-                    labels=list(range(len(FAULT_CLASSES))),
-                    average="macro",
-                    zero_division=0,
-                )
+            val_nll = _evaluate_joint_validation_nll(
+                model=model,
+                val_loader=val_loader,
+                candidate_sets=candidate_sets,
+                class_weights=class_weights,
+                device=device,
             )
-            if val_macro_f1 > best_score:
-                best_score = val_macro_f1
+            if val_nll < best_score:
+                best_score = val_nll
                 best_epoch = epoch
                 best_state = copy.deepcopy(model.state_dict())
                 epochs_without_improvement = 0
@@ -288,6 +347,7 @@ def _train_sequence_classifier(
     seed: int,
     fixed_epochs: Optional[int] = None,
 ) -> Tuple[torch.nn.Module, int]:
+    """Train a sequence classifier with task-balanced validation-loss selection."""
     set_global_seed(seed)
     train_cfg = cfg["training"]
     model = _instantiate_sequence_classifier(
@@ -311,6 +371,8 @@ def _train_sequence_classifier(
         item.pos_idx if target_field == "pos" else item.fault_class_idx for item in train_items
     ]
     class_weights = _compute_class_weights_tensor(train_labels, num_classes=num_classes, device=device)
+    if torch.any(class_weights <= 0):
+        raise ValueError("Every output class must be represented in the training partition.")
 
     train_loader = DataLoader(
         _WindowedRecordDataset(train_items),
@@ -329,7 +391,7 @@ def _train_sequence_classifier(
         else None
     )
 
-    best_score = -1.0
+    best_score = float("inf")
     best_epoch = max_epochs
     best_state = copy.deepcopy(model.state_dict())
     no_improve = 0
@@ -350,28 +412,27 @@ def _train_sequence_classifier(
 
         if val_loader is not None:
             model.eval()
-            vt: List[int] = []
-            vp: List[int] = []
+            weighted_loss_sum = 0.0
+            weight_sum = 0.0
             with torch.no_grad():
                 for batch in val_loader:
+                    targets = batch[target_key].to(device)
                     logits = model(
                         batch["windows"].to(device),
                         batch["sample_mask"].to(device),
                         batch["window_mask"].to(device),
                     )
-                    vt.extend(batch[target_key].tolist())
-                    vp.extend(torch.argmax(logits, dim=-1).cpu().tolist())
-            score = float(
-                f1_score(
-                    vt,
-                    vp,
-                    labels=list(range(num_classes)),
-                    average="macro",
-                    zero_division=0,
-                )
-            )
-            if score > best_score:
-                best_score = score
+                    weighted_loss_sum += float(
+                        F.cross_entropy(
+                            logits, targets, weight=class_weights, reduction="sum"
+                        ).item()
+                    )
+                    weight_sum += float(class_weights[targets].sum().item())
+            if weight_sum <= 0.0:
+                raise ValueError("Validation loss has no positive training-derived class-weight support.")
+            val_loss = weighted_loss_sum / weight_sum
+            if val_loss < best_score:
+                best_score = val_loss
                 best_epoch = epoch
                 best_state = copy.deepcopy(model.state_dict())
                 no_improve = 0
@@ -415,6 +476,7 @@ def run_loco_evaluation(
     ch_indices = select_channel_indices(drop_angle=drop_angle, drop_condition=drop_condition)
 
     oof_records: List[Dict[str, object]] = []
+    fold_metadata: List[Dict[str, object]] = []
     outer_folds = list(iter_outer_loco_folds(records))
 
     # Precompute 52-D tabular matrix only if required (all features are strictly record-internal).
@@ -437,6 +499,47 @@ def run_loco_evaluation(
         inner_val_recs = [records[i] for i in inner_split.inner_val_indices]
         dev_recs = [records[i] for i in fold.dev_indices]
         held_recs = [records[i] for i in fold.held_out_indices]
+        fold_info: Dict[str, object] = {
+            "fold": int(fold.fold_idx),
+            "held_out_condition": [float(fold.held_out_condition[0]), float(fold.held_out_condition[1])],
+            "n_inner_train": int(len(inner_train_recs)),
+            "n_inner_validation": int(len(inner_val_recs)),
+            "n_outer_development": int(len(dev_recs)),
+            "n_held_out": int(len(held_recs)),
+            "base_initialization_seed": int(run_seed),
+            "split_seed": int(split_seed),
+            "selection_seed": int(fold_seed),
+            "refit_seed": int(fold_seed),
+        }
+        inner_train_pos = {r.meta.pos_pair for r in inner_train_recs}
+        inner_val_pos = {r.meta.pos_pair for r in inner_val_recs}
+        dev_candidate_sets = build_candidate_sets(
+            [r.meta.fault_class for r in dev_recs],
+            [r.meta.pos_pair for r in dev_recs],
+        )
+        dev_supported_pos = {pair for pairs in dev_candidate_sets.values() for pair in pairs}
+        held_pos = {r.meta.pos_pair for r in held_recs}
+        held_pos_covered = held_pos & dev_supported_pos
+        coverage = len(held_pos_covered) / len(held_pos) if held_pos else 0.0
+        if (
+            len(inner_train_pos) != 44
+            or len(inner_val_pos) != 44
+            or len(dev_supported_pos) != 44
+            or coverage != 1.0
+        ):
+            raise ValueError(
+                "The fixed Bench C split must retain all 44 POS pairs in inner-train, "
+                "inner-validation, and outer-development candidate sets, with full held-out coverage."
+            )
+        fold_info.update(
+            {
+                "inner_train_pos_count": len(inner_train_pos),
+                "inner_validation_pos_count": len(inner_val_pos),
+                "outer_development_candidate_count": len(dev_supported_pos),
+                "held_out_pos_count": len(held_pos),
+                "held_out_pos_candidate_coverage": float(coverage),
+            }
+        )
 
         # ------------------------------------------------------------------
         # 1. Joint hierarchical classification + location models
@@ -451,6 +554,8 @@ def run_loco_evaluation(
             inner_tr_win = build_windowed_records(inner_train_recs, inner_std, win_size, win_stride, ch_indices)
             inner_va_win = build_windowed_records(inner_val_recs, inner_std, win_size, win_stride, ch_indices)
 
+            if sum(len(v) for v in inner_cands.values()) != 44 or any(not v for v in inner_cands.values()):
+                raise ValueError("The inner-train candidate sets must support all 44 observed POS pairs.")
             _, best_epoch = _train_joint_model_fold(
                 train_items=inner_tr_win,
                 val_items=inner_va_win,
@@ -464,13 +569,12 @@ def run_loco_evaluation(
 
             # Stage B: refit strictly on full outer-dev and evaluate on held-out condition.
             dev_std = ChannelStandardizer(standardize_angle_components=std_angle).fit(dev_recs)
-            dev_cands = build_candidate_sets(
-                [r.meta.fault_class for r in dev_recs],
-                [r.meta.pos_pair for r in dev_recs],
-            )
+            dev_cands = dev_candidate_sets
             dev_win = build_windowed_records(dev_recs, dev_std, win_size, win_stride, ch_indices)
             held_win = build_windowed_records(held_recs, dev_std, win_size, win_stride, ch_indices)
 
+            if sum(len(v) for v in dev_cands.values()) != 44 or any(not v for v in dev_cands.values()):
+                raise ValueError("The outer-development candidate sets must support all 44 observed POS pairs.")
             final_model, _ = _train_joint_model_fold(
                 train_items=dev_win,
                 val_items=None,
@@ -481,6 +585,23 @@ def run_loco_evaluation(
                 device=device,
                 seed=fold_seed + 1,
                 fixed_epochs=best_epoch,
+            )
+            fold_info.update(
+                {
+                    "selection_criterion": "inner-validation class-balanced joint negative log-likelihood",
+                    "selected_epoch": int(best_epoch),
+                    "refit_seed": int(fold_seed + 1),
+                    "class_weights": {
+                        "inner_train": _class_weight_metadata(
+                            [item.fault_class_idx for item in inner_tr_win], FAULT_CLASSES
+                        ),
+                        "outer_development": _class_weight_metadata(
+                            [item.fault_class_idx for item in dev_win], FAULT_CLASSES
+                        ),
+                    },
+                    "candidate_counts_inner_train": {k: len(v) for k, v in inner_cands.items()},
+                    "candidate_counts_outer_development": {k: len(v) for k, v in dev_cands.items()},
+                }
             )
             final_model.eval()
 
@@ -525,17 +646,22 @@ def run_loco_evaluation(
         # ------------------------------------------------------------------
         elif model_name in ("tcn_44", "xgboost_44"):
             dev_pos_list = sorted({r.meta.pos_pair for r in dev_recs})
+            if len(dev_pos_list) != 44:
+                raise ValueError(f"The outer-development set must support 44 POS pairs, found {len(dev_pos_list)}.")
             pos_to_idx = {p: i for i, p in enumerate(dev_pos_list)}
             pos_to_cls: Dict[Tuple[str, str], str] = {}
             for r in dev_recs:
                 pos_to_cls[r.meta.pos_pair] = r.meta.fault_class
-            dev_cands = build_candidate_sets(
-                [r.meta.fault_class for r in dev_recs],
-                [r.meta.pos_pair for r in dev_recs],
-            )
+            dev_cands = dev_candidate_sets
+            if sum(len(v) for v in dev_cands.values()) != 44 or any(not v for v in dev_cands.values()):
+                raise ValueError("The outer-development candidate sets must support all 44 observed POS pairs.")
+            if any(r.meta.pos_pair not in pos_to_idx for r in held_recs):
+                raise ValueError("A held-out POS pair is absent from the outer-development candidate set.")
 
             if model_name == "tcn_44":
                 inner_pos_list = sorted({r.meta.pos_pair for r in inner_train_recs})
+                if len(inner_pos_list) != 44:
+                    raise ValueError(f"The inner-train set must support 44 POS pairs, found {len(inner_pos_list)}.")
                 inner_pos_to_idx = {p: i for i, p in enumerate(inner_pos_list)}
                 inner_std = ChannelStandardizer(standardize_angle_components=std_angle).fit(inner_train_recs)
                 inner_tr_win = build_windowed_records(
@@ -558,6 +684,23 @@ def run_loco_evaluation(
                 dev_std = ChannelStandardizer(standardize_angle_components=std_angle).fit(dev_recs)
                 dev_win = build_windowed_records(dev_recs, dev_std, win_size, win_stride, ch_indices, pos_to_idx)
                 held_win = build_windowed_records(held_recs, dev_std, win_size, win_stride, ch_indices, pos_to_idx)
+                fold_info.update(
+                    {
+                        "selection_criterion": "inner-validation POS-balanced cross-entropy",
+                        "selected_epoch": int(best_epoch),
+                        "refit_seed": int(fold_seed + 1),
+                        "class_weights": {
+                            "inner_train": _class_weight_metadata(
+                                [item.pos_idx for item in inner_tr_win],
+                                [f"{a}_{b}" for a, b in inner_pos_list],
+                            ),
+                            "outer_development": _class_weight_metadata(
+                                [item.pos_idx for item in dev_win],
+                                [f"{a}_{b}" for a, b in dev_pos_list],
+                            ),
+                        },
+                    }
+                )
                 final_model, _ = _train_sequence_classifier(
                     model_name="tcn_44",
                     train_items=dev_win,
@@ -589,19 +732,18 @@ def run_loco_evaluation(
             else:
                 assert tabular_x is not None
                 inner_pos_list = sorted({r.meta.pos_pair for r in inner_train_recs})
+                if len(inner_pos_list) != 44:
+                    raise ValueError(f"The inner-train set must support 44 POS pairs, found {len(inner_pos_list)}.")
                 inner_pos_to_idx = {p: i for i, p in enumerate(inner_pos_list)}
                 y_itr = np.array([inner_pos_to_idx[r.meta.pos_pair] for r in inner_train_recs], dtype=np.int64)
-                y_iva = np.array(
-                    [inner_pos_to_idx.get(r.meta.pos_pair, -1) for r in inner_val_recs], dtype=np.int64
-                )
+                y_iva = np.array([inner_pos_to_idx[r.meta.pos_pair] for r in inner_val_recs], dtype=np.int64)
                 x_itr = tabular_x[inner_split.inner_train_indices]
                 x_iva = tabular_x[inner_split.inner_val_indices]
                 sw_itr = compute_inverse_frequency_sample_weights(y_itr)
 
-                # Stage A: inner-validation Macro-F1 hyperparameter selection.
+                # Stage A: select hyperparameters by POS-balanced validation cross-entropy.
                 best_params: Dict[str, object] = {}
-                best_f1 = -1.0
-                val_labels_fixed = list(range(len(inner_pos_list)))
+                best_val_nll = float("inf")
                 for cand_params in expand_param_grid("xgboost_44"):
                     clf_cand = build_tabular_baseline(
                         "xgboost_44",
@@ -610,15 +752,34 @@ def run_loco_evaluation(
                         params=cand_params,
                     )
                     clf_cand.fit(x_itr, y_itr, sample_weight=sw_itr)
-                    vp = clf_cand.predict(x_iva)
-                    sc = float(f1_score(y_iva, vp, labels=val_labels_fixed, average="macro", zero_division=0))
-                    if sc > best_f1:
-                        best_f1 = sc
+                    val_probs = clf_cand.predict_proba(x_iva)
+                    val_nll = _weighted_probability_nll(
+                        val_probs, y_iva, y_itr, num_classes=len(inner_pos_list)
+                    )
+                    if val_nll < best_val_nll:
+                        best_val_nll = val_nll
                         best_params = cand_params
+
+                fold_info.update(
+                    {
+                        "selection_criterion": "inner-validation POS-balanced cross-entropy",
+                        "refit_seed": int(fold_seed + 1),
+                        "selected_hyperparameters": best_params,
+                        "best_validation_loss": float(best_val_nll),
+                        "class_weights": {
+                            "inner_train": _class_weight_metadata(
+                                y_itr, [f"{a}_{b}" for a, b in inner_pos_list]
+                            ),
+                        },
+                    }
+                )
 
                 # Stage B: refit strictly on full outer-dev with selected hyperparameters.
                 y_dev = np.array([pos_to_idx[r.meta.pos_pair] for r in dev_recs], dtype=np.int64)
                 sample_w = compute_inverse_frequency_sample_weights(y_dev)
+                fold_info.setdefault("class_weights", {})["outer_development"] = _class_weight_metadata(
+                    y_dev, [f"{a}_{b}" for a, b in dev_pos_list]
+                )
                 clf = build_tabular_baseline(
                     "xgboost_44",
                     num_classes=len(dev_pos_list),
@@ -676,6 +837,7 @@ def run_loco_evaluation(
             )
 
             member_probs: List[np.ndarray] = []
+            selected_epochs: List[int] = []
             for m_idx in range(n_members):
                 _, best_epoch = _train_sequence_classifier(
                     model_name=model_name,
@@ -687,6 +849,7 @@ def run_loco_evaluation(
                     device=device,
                     seed=fold_seed + m_idx * 17,
                 )
+                selected_epochs.append(int(best_epoch))
                 model_m, _ = _train_sequence_classifier(
                     model_name=model_name,
                     train_items=dev_win,
@@ -712,6 +875,20 @@ def run_loco_evaluation(
 
             avg_probs = np.mean(member_probs, axis=0)
             preds = np.argmax(avg_probs, axis=1)
+            fold_info.update(
+                {
+                    "selection_criterion": "inner-validation class-balanced cross-entropy",
+                    "selected_epochs": selected_epochs,
+                    "class_weights": {
+                        "inner_train": _class_weight_metadata(
+                            [r.meta.fault_class_idx for r in inner_train_recs], FAULT_CLASSES
+                        ),
+                        "outer_development": _class_weight_metadata(
+                            [r.meta.fault_class_idx for r in dev_recs], FAULT_CLASSES
+                        ),
+                    },
+                }
+            )
             for k, rec in enumerate(held_recs):
                 oof_records.append(
                     {
@@ -769,6 +946,12 @@ def run_loco_evaluation(
                         best_f1 = sc
                         best_params = cand_params
 
+            fold_info.update(
+                {
+                    "selection_criterion": "inner-validation Macro-F1",
+                    "selected_hyperparameters": best_params,
+                }
+            )
             # Stage B: refit strictly on full outer-dev with selected hyperparameters.
             y_dev = np.array([r.meta.fault_class_idx for r in dev_recs], dtype=np.int64)
             if model_name == "xgboost":
@@ -777,6 +960,14 @@ def run_loco_evaluation(
                 l2g_dev = np.asarray(uniq_dev, dtype=np.int64)
                 y_dev_local = np.array([g2l_dev[int(v)] for v in y_dev], dtype=np.int64)
                 sw_dev = compute_inverse_frequency_sample_weights(y_dev_local)
+                fold_info["class_weights"] = {
+                    "inner_train": _class_weight_metadata(
+                        y_itr_local, [FAULT_CLASSES[i] for i in uniq_itr]
+                    ),
+                    "outer_development": _class_weight_metadata(
+                        y_dev_local, [FAULT_CLASSES[i] for i in uniq_dev]
+                    ),
+                }
                 clf = build_tabular_baseline(
                     model_name, num_classes=len(uniq_dev), seed=fold_seed + 1, params=best_params
                 )
@@ -815,7 +1006,7 @@ def run_loco_evaluation(
             ev_seqs = [dev_std.transform_array(r.signals) for r in held_recs]
             y_dev = np.array([r.meta.fault_class_idx for r in dev_recs], dtype=np.int64)
 
-            preds, _ = fit_predict_multirocket_hydra(
+            preds, selected_alpha = fit_predict_multirocket_hydra(
                 inner_train_sequences=itr_seqs,
                 inner_train_labels=y_itr,
                 inner_val_sequences=iva_seqs,
@@ -825,6 +1016,12 @@ def run_loco_evaluation(
                 eval_sequences=ev_seqs,
                 num_classes=len(FAULT_CLASSES),
                 seed=fold_seed,
+            )
+            fold_info.update(
+                {
+                    "selection_criterion": "inner-validation Macro-F1",
+                    "selected_alpha": float(selected_alpha),
+                }
             )
             for k, rec in enumerate(held_recs):
                 oof_records.append(
@@ -843,8 +1040,13 @@ def run_loco_evaluation(
         else:
             raise ValueError(f"Unsupported model_name: '{model_name}'.")
 
-    # Sort pooled out-of-fold predictions back into original record order.
+        fold_metadata.append(fold_info)
+
+    # Preserve one aligned out-of-fold prediction for every input record.
     oof_records.sort(key=lambda r: int(r["record_idx"]))
+    record_indices = [int(r["record_idx"]) for r in oof_records]
+    if len(record_indices) != len(records) or len(set(record_indices)) != len(records):
+        raise RuntimeError("Out-of-fold predictions do not contain exactly one row per input record.")
 
     y_true = [int(r["true_class_idx"]) for r in oof_records]
     y_pred = [int(r["pred_class_idx"]) for r in oof_records]
@@ -862,4 +1064,4 @@ def run_loco_evaluation(
             pred_oracle_pairs=[tuple(r["pred_pos_oracle"]) for r in oof_records],
         )
 
-    return {"summary": summary, "predictions": oof_records}
+    return {"summary": summary, "fold_metadata": fold_metadata, "predictions": oof_records}

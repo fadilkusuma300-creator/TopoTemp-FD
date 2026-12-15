@@ -2,46 +2,51 @@
 
 **Topology-Aware Temporal Fault Diagnosis for Variable-Speed Synchronous Generator Stator Windings**
 
-`TopoTemp-FD` implements a joint stator-winding fault classification and unordered short-circuit endpoint localization framework that integrates multi-channel temporal evidence with a source-grounded fixed device knowledge graph.
+TopoTemp-FD jointly identifies stator-winding fault configurations and localizes the corresponding unordered endpoint pairs by combining record-level temporal evidence with a source-grounded device knowledge graph.
 
-## Method Overview
+## Method overview
 
-1. **Source-Grounded Device Knowledge Graph (`51 nodes`, `81 canonical facts`)**
-   - Seven node types: `generator` (1), `phase` (3), `winding` (6), `insertion_point` (24: `D01`–`D24`), `fault_config` (6), `mechanism` (3), and `measurement` (8).
-   - Six directed relation families: `part-of` (3), `belongs-to-phase` (6), `connected-to` (20), `insertion-point-of` (24), `associated-with-fault` (20), and `observed-by` (8 metadata facts excluded from message passing).
-   - Bidirectional message passing over $E_{\text{mp}} = E_{\text{fact}} \cup E_{\text{fact}}^{-1}$ (`146` directed edges across `10` relation types) using a one-layer relation-aware attention encoder with residual connection and LayerNorm.
-2. **Temporal Evidence Encoding**
-   - Twelve-channel aligned input per time step: 8 electrical channels (`Ia_gen`, `Ib_gen`, `Ic_gen`, `Va_conv_gen`, `Vb_conv_gen`, `Vc_conv_genr`, `If_gen`, `I_np`), 2 periodic rotor-angle components (`sin(Ang_enc_cur)`, `cos(Ang_enc_cur)`), and 2 operating-condition channels (`G_Spd_ref`, `G_Torque`).
-   - Strictly excludes `Time`, `fault`, and dedicated fault-branch current `I_fault`.
-   - Record-level partitioning strictly precedes windowing (`512` samples, stride `256`, zero-padded tail masking). A 3-block residual TCN (64 channels, kernel size 5, dilations 1/2/4) followed by masked window-level (128-D) and record-level (256-D) mean/max pooling produces the shared record representation.
-3. **Class-Conditioned Unordered Endpoint-Pair Diagnosis**
-   - Independent six-class linear classification head (`L_type`).
-   - Permutation-invariant endpoint-pair encoder over `[h_a + h_b, |h_a - h_b|, h_a * h_b]` (`192–128–64`, GELU, dropout `0.10`) and class-conditioned pair scorer over `[z_i, e_c, e_p, z_i * U(e_p)]` (`640–256–128–1`, GELU, dropout `0.20`), evaluated strictly within training-supported, physically compatible candidate sets (`L_loc`).
-   - Joint objective: $L = L_{\text{type}} + \lambda_{\text{loc}} L_{\text{loc}}$ with $\lambda_{\text{loc}} = 0.20$.
+### Device knowledge graph
 
-## Repository Layout
+The fixed graph contains 51 entities and 81 canonical facts across seven node types and six relation families. The five computational relation families contribute 73 facts, expanded into 146 directed message-passing edges across ten directed relation types; the eight `observed-by` facts are retained as measurement provenance and excluded from message passing.
+
+The relation-aware scorer updates the 24 insertion-point nodes and six fault-class nodes used by the endpoint-pair scorer. Their direct incoming neighborhoods contain 64 endpoint messages and six class-mechanism messages. Other graph facts preserve device-schema and provenance information but are not treated as multi-hop evidence in the one-layer scorer.
+
+### Temporal evidence
+
+Each time step contains twelve aligned channels: eight electrical measurements (`Ia_gen`, `Ib_gen`, `Ic_gen`, `Va_conv_gen`, `Vb_conv_gen`, `Vc_conv_genr`, `If_gen`, `I_np`), two periodic rotor-angle components, and two operating-condition variables (`G_Spd_ref`, `G_Torque`). `Time`, `fault`, and the dedicated fault-branch current `I_fault` are excluded from model inputs.
+
+Records are partitioned before windowing. The default window length is 512 samples with a stride of 256; incomplete final windows are zero-padded and masked. A three-block residual TCN produces window representations, followed by masked window-level and record-level mean/max pooling to obtain a 256-dimensional record representation.
+
+### Class-conditioned endpoint localization
+
+An independent six-class head estimates the fault configuration. The location branch scores unordered endpoint pairs only within the training-supported candidate set for the corresponding fault class. The pair representation is permutation-invariant, using the endpoint sum, absolute difference, and element-wise product.
+
+The two branches are optimized with a class-balanced joint negative log-likelihood. The same inverse-frequency class weights, estimated from the current training partition, are applied to the classification and conditional-location losses. No free task-weight coefficient is used. Validation weights are fixed from inner-train; final-model weights are recomputed from the full outer-development set.
+
+## Repository layout
 
 ```text
 TopoTemp-FD/
 ├── configs/
-│   └── default.yaml                  # Model, graph, training, and offline LLM configuration
+│   └── default.yaml
 ├── data/
 │   └── knowledge_graph/
-│       ├── device_kg_nodes.json      # 51 canonical device entities
-│       ├── device_kg_edges.json      # 81 canonical facts with source evidence
-│       └── winding_topology.json     # D01-D24 winding assignments, terminals, and turn percentages
+│       ├── device_kg_nodes.json
+│       ├── device_kg_edges.json
+│       └── winding_topology.json
 ├── scripts/
-│   ├── build_knowledge_graph.py      # Build, verify, and export KG and rewiring control
-│   ├── llm_knowledge_extract.py      # Offline Qwen/Qwen3.8-27B candidate extraction and checks
-│   ├── run_experiments.py            # Nine-fold leave-one-condition-out evaluation CLI
-│   └── analyze_predictions.py        # Paired McNemar tests, per-fold & stratum diagnostics
+│   ├── build_knowledge_graph.py
+│   ├── llm_knowledge_extract.py
+│   ├── run_experiments.py
+│   └── summarize_condition_groups.py
 └── src/
     └── topotemp_fd/
-        ├── constants.py              # Bench C channel schema, fault classes, physical rules
-        ├── data/                     # CSV loader, 52-D tabular features, LOCO & group splits
-        ├── graph/                    # Fixed device KG and degree-preserving rewiring control
-        ├── models/                   # Residual TCN, graph encoders, joint model, and baselines
-        └── evaluation/               # Classification/location metrics, McNemar test, trainer
+        ├── constants.py
+        ├── data/
+        ├── graph/
+        ├── models/
+        └── evaluation/
 ```
 
 ## Installation
@@ -51,48 +56,68 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-Optional extras:
-- Offline LLM document assistance: `pip install -e ".[llm]"`
-- MultiRocket-Hydra baseline: `pip install -e ".[ts]"`
+Optional dependencies:
 
-## Dataset Preparation (Bench C)
+- MultiRocket-Hydra: `pip install -e ".[ts]"`
+- Document-candidate organization utility: `pip install -e ".[llm]"`
 
-This project uses the publicly available **Generators-Dataset** (Tominaga et al., 2024; Zenodo DOI: `10.5281/zenodo.13685630`).
+The document-candidate utility is separate from the model evaluation pipeline. Physical winding assignments and local topology are transcribed from the equipment documentation and checked against the fixed graph schema.
 
-1. Download the Bench C archive (`GEN_2KVA_4_SALIENT_POLES_VARIABLE_SPEED`, 618 CSV recordings).
-2. Extract the CSV files into:
-   ```text
-   data/raw/GEN_2KVA_4_SALIENT_POLES_VARIABLE_SPEED/
-   ```
+## Dataset
+
+The evaluation uses the public **Generators-Dataset** (Tominaga et al., 2024; Zenodo DOI: `10.5281/zenodo.13685630`). Use the `GEN_2KVA_4_SALIENT_POLES_VARIABLE_SPEED` subset from repository commit `b091742bb802e675887cfc49b4cd6f8792e04a9e`.
+
+Place the 618 Bench C CSV recordings in:
+
+```text
+data/raw/GEN_2KVA_4_SALIENT_POLES_VARIABLE_SPEED/
+```
 
 ## Usage
 
-### 1. Export and Audit the Fixed Device Knowledge Graph
+### Build and inspect the fixed graph
 
 ```bash
 python scripts/build_knowledge_graph.py --output-dir data/knowledge_graph
 ```
 
-### 2. Run Nine-Fold Leave-One-Condition-Out Evaluation
+The command exports the canonical graph and reports the relation inventory, the 146 computational edges, the 30 scoring nodes, and their 70 direct incoming messages. It also reports the fixed degree-preserving rewiring control using topology seed 2026.
 
-Evaluate the full relation-aware KG model:
+### Run the evaluation
+
+Run the full model with the five common initialization seeds:
+
 ```bash
-python scripts/run_experiments.py --model relation_aware_kg --seeds 2026
+python scripts/run_experiments.py --model relation_aware_kg
 ```
 
-Evaluate comparison controls and baselines (`tcn_44`, `xgboost_44`, `attribute_only`, `attribute_endpoint_id`, `two_layer_gcn`, `rewired_kg`, `tcn`, `tcn_no_angle`, `tcn_no_condition`, `decision_tree`, `random_forest`, `xgboost`, `rbf_svm`, `1d_cnn`, `inception_time`, `litemv`, `temporal_transformer`, `multirocket_hydra`, or `all`):
+Run the full comparison set:
+
 ```bash
-python scripts/run_experiments.py --model tcn_44 --seeds 2026
-python scripts/run_experiments.py --model attribute_endpoint_id --seeds 2026
-python scripts/run_experiments.py --model all --seeds 2026
+python scripts/run_experiments.py --model all
 ```
 
-### 3. Run Post-Hoc Paired Statistical and Fold-Level Analysis
+The default seed protocol uses five common initialization seeds (`2026`–`2030`) for `tcn`, `tcn_44`, `attribute_only`, `attribute_endpoint_id`, `two_layer_gcn`, `rewired_kg`, and `relation_aware_kg`. Within each outer fold, the inner-split seed is `2026 + 100 × fold_index`; the model-selection initialization seed is `run_seed + 100 × fold_index`, shared across models in that fold. Joint and direct 44-class refitting use the next seed; other final fits retain the fold initialization seed. Other comparison models are run once under their fixed-point protocol. The rewired topology is held fixed at topology seed `2026` across its five model-initialization runs.
+
+To run a selected model with explicit seeds:
 
 ```bash
-python scripts/analyze_predictions.py \
-    --primary outputs/relation_aware_kg_seed2026.json \
-    --compare outputs/tcn_44_seed2026.json outputs/attribute_only_seed2026.json outputs/attribute_endpoint_id_seed2026.json
+python scripts/run_experiments.py --model tcn_44 --seeds 2026 2027 2028 2029 2030
+python scripts/run_experiments.py --model xgboost_44
+```
+
+Each run writes a `MODEL_seedSEED.json` file containing the pooled out-of-fold predictions, fold-level split and candidate-coverage metadata, selected epochs or hyperparameters, and fold-specific class-weight metadata where weighting is used. A `MODEL_summary.json` file reports the mean and sample standard deviation across the runs supplied for that model; single-run comparison models retain a point estimate.
+
+Summarize the four operating-condition exposure groups for the five TopoTemp-FD initialization runs:
+
+```bash
+python scripts/summarize_condition_groups.py \
+    --predictions outputs/relation_aware_kg_seed2026.json \
+                 outputs/relation_aware_kg_seed2027.json \
+                 outputs/relation_aware_kg_seed2028.json \
+                 outputs/relation_aware_kg_seed2029.json \
+                 outputs/relation_aware_kg_seed2030.json \
+    --output outputs/condition_groups_summary.json
 ```
 
 ## License
