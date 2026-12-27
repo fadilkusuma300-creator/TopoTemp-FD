@@ -1,0 +1,240 @@
+{
+  "windings": [
+    {
+      "id": "W_A1",
+      "phase": "PH_A",
+      "terminals": "T01-T04"
+    },
+    {
+      "id": "W_A2",
+      "phase": "PH_A",
+      "terminals": "T07-T10"
+    },
+    {
+      "id": "W_B1",
+      "phase": "PH_B",
+      "terminals": "T02-T05"
+    },
+    {
+      "id": "W_B2",
+      "phase": "PH_B",
+      "terminals": "T08-T11"
+    },
+    {
+      "id": "W_C1",
+      "phase": "PH_C",
+      "terminals": "T03-T06"
+    },
+    {
+      "id": "W_C2",
+      "phase": "PH_C",
+      "terminals": "T09-T12"
+    }
+  ],
+  "insertion_points": [
+    {
+      "id": "D01",
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 0.46,
+      "turn_pct_norm": 0.0046
+    },
+    {
+      "id": "D02",
+      "winding": "W_B2",
+      "phase": "PH_B",
+      "turn_pct": 2.32,
+      "turn_pct_norm": 0.0232
+    },
+    {
+      "id": "D03",
+      "winding": "W_B2",
+      "phase": "PH_B",
+      "turn_pct": 9.72,
+      "turn_pct_norm": 0.0972
+    },
+    {
+      "id": "D04",
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 12.5,
+      "turn_pct_norm": 0.125
+    },
+    {
+      "id": "D05",
+      "winding": "W_C1",
+      "phase": "PH_C",
+      "turn_pct": 12.9,
+      "turn_pct_norm": 0.129
+    },
+    {
+      "id": "D06",
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 14.8,
+      "turn_pct_norm": 0.148
+    },
+    {
+      "id": "D07",
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 22.2,
+      "turn_pct_norm": 0.222
+    },
+    {
+      "id": "D08",
+      "winding": "W_C1",
+      "phase": "PH_C",
+      "turn_pct": 25.0,
+      "turn_pct_norm": 0.25
+    },
+    {
+      "id": "D09",
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 29.6,
+      "turn_pct_norm": 0.296
+    },
+    {
+      "id": "D10",
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 32.4,
+      "turn_pct_norm": 0.324
+    },
+    {
+      "id": "D11",
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 42.2,
+      "turn_pct_norm": 0.422
+    },
+    {
+      "id": "D12",
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 44.9,
+      "turn_pct_norm": 0.449
+    },
+    {
+      "id": "D13",
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 50.0,
+      "turn_pct_norm": 0.5
+    },
+    {
+      "id": "D14",
+      "winding": "W_B2",
+      "phase": "PH_B",
+      "turn_pct": 52.3,
+      "turn_pct_norm": 0.523
+    },
+    {
+      "id": "D15",
+      "winding": "W_B2",
+      "phase": "PH_B",
+      "turn_pct": 59.7,
+      "turn_pct_norm": 0.597
+    },
+    {
+      "id": "D16",
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 61.6,
+      "turn_pct_norm": 0.616
+    },
+    {
+      "id": "D17",
+      "winding": "W_C1",
+      "phase": "PH_C",
+      "turn_pct": 62.5,
+      "turn_pct_norm": 0.625
+    },
+    {
+      "id": "D18",
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 64.8,
+      "turn_pct_norm": 0.648
+    },
+    {
+      "id": "D19",
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 72.2,
+      "turn_pct_norm": 0.722
+    },
+    {
+      "id": "D20",
+      "winding": "W_C1",
+      "phase": "PH_C",
+      "turn_pct": 74.1,
+      "turn_pct_norm": 0.741
+    },
+    {
+      "id": "D21",
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 79.6,
+      "turn_pct_norm": 0.796
+    },
+    {
+      "id": "D22",
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 82.4,
+      "turn_pct_norm": 0.824
+    },
+    {
+      "id": "D23",
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 92.1,
+      "turn_pct_norm": 0.921
+    },
+    {
+      "id": "D24",
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 94.9,
+      "turn_pct_norm": 0.949
+    }
+  ],
+  "winding_adjacent_order": {
+    "W_A1": [
+      "D06",
+      "D07",
+      "D11",
+      "D12",
+      "D18",
+      "D19",
+      "D23",
+      "D24"
+    ],
+    "W_A2": [
+      "D01",
+      "D04",
+      "D09",
+      "D10",
+      "D13",
+      "D16",
+      "D21",
+      "D22"
+    ],
+    "W_B1": [],
+    "W_B2": [
+      "D02",
+      "D03",
+      "D14",
+      "D15"
+    ],
+    "W_C1": [
+      "D05",
+      "D08",
+      "D17",
+      "D20"
+    ],
+    "W_C2": []
+  }
+}

@@ -1,0 +1,450 @@
+[
+  {
+    "id": "GENERATOR",
+    "type": "generator",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "rating_kva": 2.0,
+      "poles": 4,
+      "rotor_type": "salient_pole"
+    }
+  },
+  {
+    "id": "PH_A",
+    "type": "phase",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "PH_B",
+    "type": "phase",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "PH_C",
+    "type": "phase",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "W_A1",
+    "type": "winding",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "phase": "PH_A",
+      "terminals": "T01-T04"
+    }
+  },
+  {
+    "id": "W_A2",
+    "type": "winding",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "phase": "PH_A",
+      "terminals": "T07-T10"
+    }
+  },
+  {
+    "id": "W_B1",
+    "type": "winding",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "phase": "PH_B",
+      "terminals": "T02-T05"
+    }
+  },
+  {
+    "id": "W_B2",
+    "type": "winding",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "phase": "PH_B",
+      "terminals": "T08-T11"
+    }
+  },
+  {
+    "id": "W_C1",
+    "type": "winding",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "phase": "PH_C",
+      "terminals": "T03-T06"
+    }
+  },
+  {
+    "id": "W_C2",
+    "type": "winding",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "phase": "PH_C",
+      "terminals": "T09-T12"
+    }
+  },
+  {
+    "id": "D01",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.0046,
+    "metadata": {
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 0.46
+    }
+  },
+  {
+    "id": "D02",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.0232,
+    "metadata": {
+      "winding": "W_B2",
+      "phase": "PH_B",
+      "turn_pct": 2.32
+    }
+  },
+  {
+    "id": "D03",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.0972,
+    "metadata": {
+      "winding": "W_B2",
+      "phase": "PH_B",
+      "turn_pct": 9.72
+    }
+  },
+  {
+    "id": "D04",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.125,
+    "metadata": {
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 12.5
+    }
+  },
+  {
+    "id": "D05",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.129,
+    "metadata": {
+      "winding": "W_C1",
+      "phase": "PH_C",
+      "turn_pct": 12.9
+    }
+  },
+  {
+    "id": "D06",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.148,
+    "metadata": {
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 14.8
+    }
+  },
+  {
+    "id": "D07",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.222,
+    "metadata": {
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 22.2
+    }
+  },
+  {
+    "id": "D08",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.25,
+    "metadata": {
+      "winding": "W_C1",
+      "phase": "PH_C",
+      "turn_pct": 25.0
+    }
+  },
+  {
+    "id": "D09",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.296,
+    "metadata": {
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 29.6
+    }
+  },
+  {
+    "id": "D10",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.324,
+    "metadata": {
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 32.4
+    }
+  },
+  {
+    "id": "D11",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.422,
+    "metadata": {
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 42.2
+    }
+  },
+  {
+    "id": "D12",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.449,
+    "metadata": {
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 44.9
+    }
+  },
+  {
+    "id": "D13",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.5,
+    "metadata": {
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 50.0
+    }
+  },
+  {
+    "id": "D14",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.523,
+    "metadata": {
+      "winding": "W_B2",
+      "phase": "PH_B",
+      "turn_pct": 52.3
+    }
+  },
+  {
+    "id": "D15",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.597,
+    "metadata": {
+      "winding": "W_B2",
+      "phase": "PH_B",
+      "turn_pct": 59.7
+    }
+  },
+  {
+    "id": "D16",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.616,
+    "metadata": {
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 61.6
+    }
+  },
+  {
+    "id": "D17",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.625,
+    "metadata": {
+      "winding": "W_C1",
+      "phase": "PH_C",
+      "turn_pct": 62.5
+    }
+  },
+  {
+    "id": "D18",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.648,
+    "metadata": {
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 64.8
+    }
+  },
+  {
+    "id": "D19",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.722,
+    "metadata": {
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 72.2
+    }
+  },
+  {
+    "id": "D20",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.741,
+    "metadata": {
+      "winding": "W_C1",
+      "phase": "PH_C",
+      "turn_pct": 74.1
+    }
+  },
+  {
+    "id": "D21",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.796,
+    "metadata": {
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 79.6
+    }
+  },
+  {
+    "id": "D22",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.824,
+    "metadata": {
+      "winding": "W_A2",
+      "phase": "PH_A",
+      "turn_pct": 82.4
+    }
+  },
+  {
+    "id": "D23",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.921,
+    "metadata": {
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 92.1
+    }
+  },
+  {
+    "id": "D24",
+    "type": "insertion_point",
+    "turn_pct_norm": 0.949,
+    "metadata": {
+      "winding": "W_A1",
+      "phase": "PH_A",
+      "turn_pct": 94.9
+    }
+  },
+  {
+    "id": "AB",
+    "type": "fault_config",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "AC",
+    "type": "fault_config",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "INTERBRANCH_A",
+    "type": "fault_config",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "INTERTURN_A",
+    "type": "fault_config",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "INTERTURN_B",
+    "type": "fault_config",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "INTERTURN_C",
+    "type": "fault_config",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "M_PHASE_PHASE",
+    "type": "mechanism",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "M_INTERBRANCH",
+    "type": "mechanism",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "M_INTERTURN",
+    "type": "mechanism",
+    "turn_pct_norm": 0.0,
+    "metadata": {}
+  },
+  {
+    "id": "Ia",
+    "type": "measurement",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "csv_column": "Ia_gen",
+      "monitored_entity": "PH_A"
+    }
+  },
+  {
+    "id": "Ib",
+    "type": "measurement",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "csv_column": "Ib_gen",
+      "monitored_entity": "PH_B"
+    }
+  },
+  {
+    "id": "Ic",
+    "type": "measurement",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "csv_column": "Ic_gen",
+      "monitored_entity": "PH_C"
+    }
+  },
+  {
+    "id": "Va",
+    "type": "measurement",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "csv_column": "Va_conv_gen",
+      "monitored_entity": "PH_A"
+    }
+  },
+  {
+    "id": "Vb",
+    "type": "measurement",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "csv_column": "Vb_conv_gen",
+      "monitored_entity": "PH_B"
+    }
+  },
+  {
+    "id": "Vc",
+    "type": "measurement",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "csv_column": "Vc_conv_genr",
+      "monitored_entity": "PH_C"
+    }
+  },
+  {
+    "id": "If",
+    "type": "measurement",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "csv_column": "If_gen",
+      "monitored_entity": "GENERATOR"
+    }
+  },
+  {
+    "id": "Inp",
+    "type": "measurement",
+    "turn_pct_norm": 0.0,
+    "metadata": {
+      "csv_column": "I_np",
+      "monitored_entity": "GENERATOR"
+    }
+  }
+]
